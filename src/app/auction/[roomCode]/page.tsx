@@ -30,12 +30,17 @@ export default function AuctionParticipantPage() {
   const [displaySeconds, setDisplaySeconds] = useState<number | null>(null);
 
   useEffect(() => {
+    let activeSocket: Socket | null = null;
+    let isMounted = true;
+
     // 1. Check authentication and join room via REST API first
     const init = async () => {
       try {
         const res = await fetch(`/api/rooms/${roomCode}/join`, { method: 'POST' });
         const data = await res.json();
         
+        if (!isMounted) return;
+
         if (!res.ok || !data.success) {
           setError(data.error || 'Failed to join room.');
           setLoading(false);
@@ -51,19 +56,28 @@ export default function AuctionParticipantPage() {
           auth: { token },
         });
 
+        if (!isMounted) {
+          newSocket.disconnect();
+          return;
+        }
+
+        activeSocket = newSocket;
         setupSocketListeners(newSocket);
         setSocket(newSocket);
       } catch {
-        setError('Network error connecting to room.');
-        setLoading(false);
+        if (isMounted) {
+          setError('Network error connecting to room.');
+          setLoading(false);
+        }
       }
     };
 
     init();
     
     return () => {
-      if (socket) {
-        socket.disconnect();
+      isMounted = false;
+      if (activeSocket) {
+        activeSocket.disconnect();
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

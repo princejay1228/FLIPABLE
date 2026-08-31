@@ -22,11 +22,16 @@ export default function HostDashboardPage() {
   const [displaySeconds, setDisplaySeconds] = useState<number | null>(null);
 
   useEffect(() => {
+    let activeSocket: Socket | null = null;
+    let isMounted = true;
+
     const init = async () => {
       try {
         const res = await fetch(`/api/rooms/${roomCode}/join`, { method: 'POST', credentials: 'include' });
         const data = await res.json();
         
+        if (!isMounted) return;
+
         if (!res.ok || !data.success) {
           setError(data.error || 'Failed to join room.');
           setLoading(false);
@@ -44,18 +49,27 @@ export default function HostDashboardPage() {
           auth: { token },
         });
 
+        if (!isMounted) {
+          newSocket.disconnect();
+          return;
+        }
+
+        activeSocket = newSocket;
         setupSocketListeners(newSocket);
         setSocket(newSocket);
       } catch {
-        setError('Network error.');
-        setLoading(false);
+        if (isMounted) {
+          setError('Network error.');
+          setLoading(false);
+        }
       }
     };
 
     init();
     
     return () => {
-      if (socket) socket.disconnect();
+      isMounted = false;
+      if (activeSocket) activeSocket.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomCode]);
