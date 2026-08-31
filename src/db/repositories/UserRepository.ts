@@ -12,7 +12,7 @@ export class UserRepository {
       data: {
         realName: input.realName,
         email: input.email,
-        phone: input.phone ?? null,
+        phone: input.phone,
         passwordHash: input.passwordHash,
       },
     });

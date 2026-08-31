@@ -143,7 +143,7 @@ export async function registerUser(input: {
 }): Promise<AuthResult> {
   const parsed = RegisterSchema.safeParse(input);
   if (!parsed.success) {
-    return { success: false, message: parsed.error.errors?.[0]?.message || 'Invalid input parameters.' };
+    return { success: false, message: parsed.error.issues?.[0]?.message || 'Invalid input parameters.' };
   }
 
   // Check for existing user
@@ -178,7 +178,7 @@ export async function loginUser(input: {
 }): Promise<AuthResult> {
   const parsed = LoginSchema.safeParse(input);
   if (!parsed.success) {
-    return { success: false, message: parsed.error.errors?.[0]?.message || 'Invalid input parameters.' };
+    return { success: false, message: parsed.error.issues?.[0]?.message || 'Invalid input parameters.' };
   }
 
   const user = await UserRepository.findByEmail(parsed.data.email.trim().toLowerCase());
