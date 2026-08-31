@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.yarn/cache/
+.npm/
+
+# Next.js
+.next/
+out/
+dist/
+
+# Build
+coverage/
+.cache/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Database
+*.db
+*.db-journal
+prisma/migrations/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor
+.idea/
+*.swp
+*.swo
+
+# Bundled runtimes
+node-*-darwin-*/
+node-*-linux-*/
+node-*-win-*/
+
+# Mac
+__MACOSX/

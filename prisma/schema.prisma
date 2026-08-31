@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(uuid())
+  realName     String
+  email        String         @unique
+  phone        String         @default("0000000000")
+  passwordHash String
+  createdAt    DateTime       @default(now())
+  
+  // Relations
+  hostedRooms  AuctionRoom[]  @relation("HostedRooms")
+  participations Participant[]
+}
+
+model AuctionRoom {
+  id              String         @id @default(uuid())
+  roomCode        String         @unique
+  hostId          String
+  itemName        String
+  description     String
+  category        String
+  imageUrl        String?
+  imageUrls       String?
+  quantity        Int            @default(1)
+  startingPrice   Float
+  minIncrement    Float
+  reservePrice    Float?
+  durationSeconds Int
+  maxParticipants Int?
+  status          String         @default("WAITING") // WAITING, LIVE, PAUSED, ENDED, SETTLED
+  startedAt       DateTime?
+  endedAt         DateTime?
+  pausedAt        DateTime?
+  elapsedActiveMs Int            @default(0) // Tracks actual active time (excluding paused time)
+  createdAt       DateTime       @default(now())
+
+  // Relations
+  host            User           @relation("HostedRooms", fields: [hostId], references: [id])
+  participants    Participant[]
+  bids            Bid[]
+  events          AuctionEvent[]
+  settlement      Settlement?
+}
+
+model Participant {
+  id          String       @id @default(uuid())
+  roomId      String
+  userId      String
+  dummyName   String
+  joinedAt    DateTime     @default(now())
+
+  // Relations
+  room        AuctionRoom  @relation(fields: [roomId], references: [id])
+  user        User         @relation(fields: [userId], references: [id])
+  bids        Bid[]
+}
+
+model Bid {
+  id              String       @id @default(uuid())
+  roomId          String
+  participantId   String
+  amount          Float
+  sequenceNumber  Int
+  timestamp       DateTime     @default(now())
+  isValid         Boolean
+  rejectionReason String?
+
+  // Relations
+  room            AuctionRoom  @relation(fields: [roomId], references: [id])
+  participant     Participant  @relation(fields: [participantId], references: [id])
+}
+
+model AuctionEvent {
+  id          String       @id @default(uuid())
+  roomId      String
+  eventType   String       // START, PAUSE, RESUME, END, SETTLE
+  payload     String       // JSON string
+  timestamp   DateTime     @default(now())
+
+  // Relations
+  room        AuctionRoom  @relation(fields: [roomId], references: [id])
+}
+
+model Settlement {
+  id                  String       @id @default(uuid())
+  roomId              String       @unique
+  winnerParticipantId String?
+  winningAmount       Float?
+  status              String       // SOLD, NO_SALE
+  totalBids           Int
+  totalParticipants   Int
+  durationSeconds     Int
+  settledAt           DateTime     @default(now())
+
+  // Relations
+  room                AuctionRoom  @relation(fields: [roomId], references: [id])
+}
